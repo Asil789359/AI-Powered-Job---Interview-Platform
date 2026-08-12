@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # Nginx API Gateway & Frontend Web Server
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - careernexus-network
+
+  # FastAPI Backend API Server
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://careernexus_user:careernexus_pass@postgres:5432/careernexus_db
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=careernexus_production_super_secret_jwt_2026
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - careernexus-network
+
+  # PostgreSQL Relational Database
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: careernexus_user
+      POSTGRES_PASSWORD: careernexus_pass
+      POSTGRES_DB: careernexus_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - careernexus-network
+
+  # Redis In-Memory Caching & Session Queue
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - careernexus-network
+
+volumes:
+  postgres_data:
+
+networks:
+  careernexus-network:
+    driver: bridge
